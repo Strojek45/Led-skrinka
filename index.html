@@ -134,15 +134,9 @@ const CHARACTERISTIC = '0000ffe1-0000-1000-8000-00805f9b34fb';
    status.textContent = 'Hledám Led-Skrinka…';
 
    device = await navigator.bluetooth.requestDevice({
-
-    filters:[
-     {name:'Led-Skrinka'},
-     {name:'ESP32_OSVETLENI'}
-    ],
-
-    optionalServices:[SERVICE]
-
-   });
+ acceptAllDevices:true,
+ optionalServices:[SERVICE]
+});
 
    device.addEventListener(
     'gattserverdisconnected',
