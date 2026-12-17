@@ -45,7 +45,13 @@ button:disabled{opacity:.42;cursor:not-allowed}#on{background:#16a34a}#off{backg
   }
   try{
    status.textContent='Hledám ESP32…';
-   device=await navigator.bluetooth.requestDevice({filters:[{name:'ESP32_OSVETLENI'}],optionalServices:[SERVICE]});
+   device=await navigator.bluetooth.requestDevice({
+ filters:[
+  {name:'Led-Skrinka'},
+  {name:'ESP32_OSVETLENI'}
+ ],
+ optionalServices:[SERVICE]
+});
    device.addEventListener('gattserverdisconnected',disconnected);
    status.textContent='Připojuji…';
    const server=await device.gatt.connect();
