@@ -4,74 +4,218 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ovládání LED – ESP32</title>
+
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#eef2f7;color:#172033;display:flex;justify-content:center;align-items:center}
-main{width:100%;max-width:430px;background:white;padding:26px;border-radius:24px;box-shadow:0 10px 35px #17203318}
-h1{font-size:27px;margin:0 0 8px}.sub{color:#64748b;margin:0 0 24px}
-#status{padding:14px;border-radius:12px;background:#f1f5f9;color:#475569;margin-bottom:18px;font-weight:600}
-button{width:100%;border:0;border-radius:14px;padding:17px;font-size:18px;font-weight:700;margin:8px 0;color:white;background:#2563eb;cursor:pointer}
-button:disabled{opacity:.42;cursor:not-allowed}#on{background:#16a34a}#off{background:#475569}#disconnect{background:#64748b}
-#note{color:#64748b;font-size:13px;line-height:1.5;margin-top:20px}
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ min-height:100vh;
+ padding:28px 18px;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ background:#eef2f7;
+ color:#172033;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+}
+
+main{
+ width:100%;
+ max-width:430px;
+ background:white;
+ padding:26px;
+ border-radius:24px;
+ box-shadow:0 10px 35px #17203318;
+}
+
+h1{font-size:27px;margin:0 0 8px}
+.sub{color:#64748b;margin:0 0 24px}
+
+#status{
+ padding:14px;
+ border-radius:12px;
+ background:#f1f5f9;
+ color:#475569;
+ margin-bottom:18px;
+ font-weight:600;
+}
+
+button{
+ width:100%;
+ border:0;
+ border-radius:14px;
+ padding:17px;
+ font-size:18px;
+ font-weight:700;
+ margin:8px 0;
+ color:white;
+ background:#2563eb;
+ cursor:pointer;
+}
+
+button:disabled{
+ opacity:.42;
+ cursor:not-allowed;
+}
+
+#on{background:#16a34a}
+#off{background:#475569}
+#disconnect{background:#64748b}
+
+#note{
+ color:#64748b;
+ font-size:13px;
+ line-height:1.5;
+ margin-top:20px;
+}
 </style>
 </head>
-<body><main>
-<h1>Ovládání LED</h1><p class="sub">ESP32 – Bluetooth</p>
+
+<body>
+<main>
+
+<h1>Ovládání LED</h1>
+<p class="sub">ESP32 – Bluetooth</p>
+
 <div id="status">Nepřipojeno</div>
+
 <button id="connect">Připojit ESP32</button>
 <button id="on" disabled>ZAPNOUT</button>
 <button id="off" disabled>VYPNOUT</button>
 <button id="disconnect" disabled>Odpojit</button>
-<p id="note">Zařízení: Led-Skrinka<br>Služba: FFE0 · Charakteristika: FFE1</p>
+
+<p id="note">
+ Zařízení: Led-Skrinka<br>
+ Služba: FFE0 · Charakteristika: FFE1
+</p>
+
 </main>
+
 <script>
 (() => {
- const SERVICE=0xFFE0, CHARACTERISTIC=0xFFE1;
- let device=null, characteristic=null;
- const status=document.getElementById('status');
- const connectButton=document.getElementById('connect');
- const onButton=document.getElementById('on');
- const offButton=document.getElementById('off');
- const disconnectButton=document.getElementById('disconnect');
+
+ const SERVICE = 0xFFE0;
+ const CHARACTERISTIC = 0xFFE1;
+
+ let device = null;
+ let characteristic = null;
+
+ const status = document.getElementById('status');
+ const connectButton = document.getElementById('connect');
+ const onButton = document.getElementById('on');
+ const offButton = document.getElementById('off');
+ const disconnectButton = document.getElementById('disconnect');
+
  function setConnected(ok){
-  onButton.disabled=!ok; offButton.disabled=!ok;
-  disconnectButton.disabled=!ok; connectButton.disabled=ok;
-  if(!ok) characteristic=null;
+  onButton.disabled = !ok;
+  offButton.disabled = !ok;
+  disconnectButton.disabled = !ok;
+  connectButton.disabled = ok;
+
+  if(!ok) characteristic = null;
  }
- function disconnected(){setConnected(false);status.textContent='Odpojeno od ESP32';}
+
+ function disconnected(){
+  setConnected(false);
+  status.textContent = 'Odpojeno od ESP32';
+ }
+
  async function connect(){
+
   if(!navigator.bluetooth){
-   status.textContent='Tento prohlížeč nepodporuje Bluetooth. Otevři stránku v prohlížeči s podporou Web Bluetooth (např. Bluefy).';
+   status.textContent =
+    'Prohlížeč nepodporuje Bluetooth. Použij Bluefy.';
    return;
   }
+
   try{
-   status.textContent='Hledám ESP32…';
-   device=await navigator.bluetooth.requestDevice({
- filters:[
-  {name:'Led-Skrinka'},
-  {name:'ESP32_OSVETLENI'}
- ],
- optionalServices:[SERVICE]
-});
-   device.addEventListener('gattserverdisconnected',disconnected);
-   status.textContent='Připojuji…';
-   const server=await device.gatt.connect();
-   const service=await server.getPrimaryService(SERVICE);
-   characteristic=await service.getCharacteristic(CHARACTERISTIC);
-   setConnected(true);status.textContent='Připojeno: '+device.name;
-  }catch(e){status.textContent='Chyba: '+(e.message||e);setConnected(false);}
+
+   status.textContent = 'Hledám Led-Skrinka…';
+
+   device = await navigator.bluetooth.requestDevice({
+
+    filters:[
+     {name:'Led-Skrinka'},
+     {name:'ESP32_OSVETLENI'}
+    ],
+
+    optionalServices:[SERVICE]
+
+   });
+
+   device.addEventListener(
+    'gattserverdisconnected',
+    disconnected
+   );
+
+   status.textContent = 'Připojuji k ' + device.name + '…';
+
+   const server = await device.gatt.connect();
+
+   const service = await server.getPrimaryService(SERVICE);
+
+   characteristic =
+    await service.getCharacteristic(CHARACTERISTIC);
+
+   setConnected(true);
+
+   status.textContent = 'Připojeno: ' + device.name;
+
+  }catch(e){
+
+   status.textContent =
+    'Chyba: ' + (e.message || e);
+
+   setConnected(false);
+  }
  }
+
  async function send(command){
-  if(!characteristic)return;
+
+  if(!characteristic) return;
+
   try{
-   const data=new TextEncoder().encode(command);
-   if(characteristic.writeValueWithResponse)await characteristic.writeValueWithResponse(data);
-   else await characteristic.writeValue(data);
-   status.textContent='Odesláno: '+command;
-  }catch(e){status.textContent='Chyba odeslání: '+(e.message||e);}
+
+   const data = new TextEncoder().encode(command);
+
+   if(characteristic.writeValueWithResponse){
+    await characteristic.writeValueWithResponse(data);
+   }else{
+    await characteristic.writeValue(data);
+   }
+
+   status.textContent = 'Příkaz odeslán: ' + command;
+
+  }catch(e){
+
+   status.textContent =
+    'Chyba odeslání: ' + (e.message || e);
+  }
  }
+
  connectButton.addEventListener('click',connect);
- onButton.addEventListener('click',()=>send('ZAP'));
- offButton.addEventListener('click',()=>send('VYP'));
- disconnectButton.addEventListener('click',()=>{if(device&&device.gatt.connected)device.gatt.disconnect();disconnected();});
+
+ onButton.addEventListener('click',()=>{
+  send('ZAP');
+ });
+
+ offButton.addEventListener('click',()=>{
+  send('VYP');
+ });
+
+ disconnectButton.addEventListener('click',()=>{
+
+  if(device && device.gatt.connected){
+   device.gatt.disconnect();
+  }
+
+  disconnected();
+
+ });
+
 })();
-</script></body></html>
+</script>
+
+</body>
+</html>
